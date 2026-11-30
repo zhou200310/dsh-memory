@@ -1,0 +1,67 @@
+{
+  "name": "dsh-memory",
+  "version": "0.1.0",
+  "private": false,
+  "description": "All-in-one memory + context compression for DSH: cross-session long-term memory (octop-memory) plus in-session context compression (billion-context), bundled in one plugin. One install, both layers.",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "lib/text.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "scripts/install-backend.sh"
+  ],
+  "dsh": {
+    "engines": {
+      "dsh": ">=0.2.0"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "license": "MIT",
+  "author": "ArvinQi (octop-memory client) · ranxianglei (billion-context) · zhou200310 (integration)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zhou200310/dsh-memory.git"
+  },
+  "homepage": "https://github.com/zhou200310/dsh-memory#readme",
+  "bugs": {
+    "url": "https://github.com/zhou200310/dsh-memory/issues"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "memory",
+    "octop",
+    "mcp",
+    "compression",
+    "billion-context",
+    "context",
+    "plugin"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.18.5",
+    "billion-context": "^0.1.217"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh": ">=0.2.0"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  }
+}

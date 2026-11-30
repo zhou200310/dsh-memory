@@ -1,0 +1,74 @@
+# dsh-memory bundle：记忆 + 上下文压缩 all-in-one。
+#
+# 三层能力，一个包装齐：
+#   1. 跨会话长期记忆 —— dsh-memory entry（fork 自 ArvinQi/dsh-octop-memory，
+#      调 octop-memory serve 后端，每轮召回 + turn 结束上报）。
+#   2. 会话内上下文压缩 —— 挂载 billion-context 的 bili-native + bili-compaction-gate
+#      两个 entry（ranxianglei/billion-context），并复制它的 compaction patch，
+#      接管 DSH 原生压缩、注入 biliBasicCompactionPolicy。
+#   3. 后端 —— billion-context proxy 由 bili-native 自动拉起；octop-memory serve
+#      由 scripts/install-backend.sh 安装成 systemd 服务（见 README 部署章节）。
+#
+# token 不写进仓库：由 octop 的 DSH 安装器在 profile 的 cordis.patch.yml 里用同 id
+# 覆盖 config，或直接设环境变量后留空走 fallback 文件。
+
+# ---- 挂载三个 entry ----------------------------------------------------------
+- insert:
+    # billion-context：压缩工具 + ACP 标签机制（proxy 由它自动 spawn）
+    - id: bili-native
+      name: billion-context
+    # billion-context：压缩门控（禁 DSH 原生 compaction，让 preset 等它的 overlay）
+    - id: bili-compaction-gate
+      name: billion-context/dsh-compaction-gate
+    # dsh-memory：记忆客户端（召回 + 上报）
+    - id: dsh-memory
+      name: 'dsh-memory'
+      config:
+        endpoint: ''
+        token: ''
+        tokenHeader: Authorization
+        client: dsh
+        configFallbackPath: '~/.dsh/hooks/config.json'
+        recallEnabled: true
+        recallMaxHits: 4
+        recallMaxChars: 1200
+        recallTimeoutMs: 4000
+        recallMaxQueries: 4
+        recallCorpus: atom  # 默认 atom：只召回精炼原子记忆，避免 raw 原始对话噪声；要含原始对话改回 all
+        recallMinPromptChars: 4
+        recallDedupeTtlMs: 300000
+        captureEnabled: true
+        captureTimeoutMs: 15000
+        captureMaxChars: 8000
+        sessionPrefix: 'dsh:'
+        source: 'dsh:dsh-memory'
+
+# ---- billion-context 的 compaction patch（复制自其 dsh.bundle.patch.yml）-------
+# 禁 DSH 原生自动压缩（由 biliBasicCompactionPolicy 接管）
+- id: compaction-basic
+  config:
+    auto: false
+# /compact 与 bili 的 wire guard 冲突，stand down
+- id: command-compact
+  disabled: true
+# 让各 Web preset 等待 bili-compaction-gate 的 load-time overlay
+- id: preset-standard
+  inject: [biliBasicCompactionPolicy]
+- id: preset-ptc
+  inject: [biliBasicCompactionPolicy]
+- id: preset-minimal
+  inject: [biliBasicCompactionPolicy]
+- id: preset-cordis
+  inject: [biliBasicCompactionPolicy]
+# DSH 默认 retry 白名单漏了 MALFORMED_RESPONSE，补上（否则一次 tool-call 参数 JSON
+# 抖动会杀掉整轮不重试）。行缺省会 skip 不会 boot 失败。
+- id: llm-deepseek
+  config:
+    retryPolicy:
+      mode: normal
+      retryableCodes: [EMPTY_RESPONSE, RATE_LIMIT, SERVER, TIMEOUT, TRANSPORT, MALFORMED_RESPONSE]
+- id: llm-deepseek-account
+  config:
+    retryPolicy:
+      mode: normal
+      retryableCodes: [EMPTY_RESPONSE, RATE_LIMIT, SERVER, TIMEOUT, TRANSPORT, MALFORMED_RESPONSE]
